@@ -510,6 +510,7 @@ const inviteLink = () => location.origin + location.pathname + '?masa=' + online
 $('share').addEventListener('click', async () => {
   const url = inviteLink();
   const text = 'Benimle sesli tavla oyna! Masa kodu: ' + online.code;
+  if (window.ReactNativeWebView) { window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'share', text, url })); return; } // Android uygulaması
   try {
     if (navigator.share) { await navigator.share({ title: 'Tavla', text, url }); return; }
   } catch (e) { if (e && e.name === 'AbortError') return; }

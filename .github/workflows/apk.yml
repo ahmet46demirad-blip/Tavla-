@@ -1,0 +1,45 @@
+name: APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['apk/**', '.github/workflows/apk.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: apk
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apk/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform android --no-install
+      - name: Derle
+        working-directory: apk/android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Releases sayfasına koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Tavla.apk
+          gh release delete android --yes --cleanup-tag 2>/dev/null || true
+          gh release create android Tavla.apk \
+            --title "Tavla Android ($(date -u +'%d.%m.%Y %H:%M') UTC)" \
+            --notes "Telefona kurmak için Tavla.apk dosyasını indirip açın." \
+            --target "$GITHUB_SHA" --latest
