@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tavla · Sesli Online</title>
+<meta name="description" content="Arkadaşınla sesli sohbet ederek online tavla oyna. Üyelik yok, uygulama indirmek yok.">
+<meta name="theme-color" content="#5a3418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: sıcak, kahvehane masası; oyun ön planda, metin az
+IDEA: ceviz tavla kutusu — açılmış tahta, sedef kakmalı çerçeve, fildişi ve abanoz pullar
+PICTURE: tahtanın kendisi, ilk ekranın büyük kısmını kaplar; zarlar tahtanın üstünde
+COLOUR and TYPE: koyu ceviz ve kahve zemin, fildişi ve bordo hane üçgenleri, altın vurgu; Rubik
+LAYOUT: üstte mod seçimi, ortada tahta, altında oyuncular, zar ve düğmeler; online panelde masa kodu ve sohbet
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#f3ece1,#16100c);--panel:light-dark(#fffaf2,#231912);--ink:light-dark(#2a1d14,#f1e6d4);
+--mut:light-dark(#7a6656,#b5a28f);--line:light-dark(#e2d4c0,#3a2a1f);--gold:#e0b04a;--red:#9c2f22;--green:#2f7d4f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(3vw,10px)}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 0 10px}
+h1{font-size:28px;line-height:1.05;margin:0;font-weight:700;letter-spacing:-.01em}
+.modes{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.modes button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:999px;padding:9px 14px;font:500 15px Rubik,sans-serif;min-height:44px;cursor:pointer}
+.modes button[aria-pressed=true]{background:#5a3418;color:#fff4e0;border-color:#5a3418}
+.boardbox{position:relative;border-radius:18px;overflow:hidden;box-shadow:0 14px 40px rgba(40,20,5,.35)}
+#board{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#board [data-pt]{cursor:pointer}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:10px;align-items:center;margin:12px 0}
+.player{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px}
+.player.turn{border-color:var(--gold);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 40%,transparent)}
+.chip{width:26px;height:26px;border-radius:50%;flex:none;border:2px solid rgba(0,0,0,.25)}
+.chip.w{background:radial-gradient(circle at 35% 30%,#fffdf6,#e9dcc0)}
+.chip.b{background:radial-gradient(circle at 35% 30%,#5a5a5a,#141414);border-color:#9c2f22}
+.pname{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pmeta{font-size:13px;color:var(--mut);white-space:nowrap}
+.score{font:700 26px Rubik,sans-serif;text-align:center;white-space:nowrap}
+.score small{display:block;font:400 12px Rubik;color:var(--mut)}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:0;border-radius:12px;padding:12px 18px;font:600 16px Rubik,sans-serif;min-height:46px;cursor:pointer;background:#5a3418;color:#fff4e0}
+.btn.gold{background:var(--gold);color:#2a1d14}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+#status{flex:1 1 220px;font-size:15px;color:var(--mut);min-height:24px}
+.online{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0;display:grid;gap:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input{font:16px Rubik,sans-serif;min-height:46px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px}
+.code{font:700 30px Rubik,monospace;letter-spacing:.18em;color:var(--gold)}
+.tables{display:grid;gap:6px}
+.tables button{display:flex;justify-content:space-between;gap:10px;width:100%;text-align:left;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:10px 12px;font:16px Rubik;min-height:46px;cursor:pointer}
+.chat{display:grid;gap:8px}
+.msgs{max-height:180px;overflow:auto;display:grid;gap:4px;font-size:15px}
+.msgs b{font-weight:500}
+.note{font-size:13px;color:var(--mut);margin:0}
+.over{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(20,10,4,.55)}
+.over .card{background:var(--panel);color:var(--ink);border-radius:18px;padding:22px 24px;text-align:center;max-width:320px;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.over h2{margin:0 0 6px;font-size:26px;line-height:1.1}
+footer{padding:20px 0 28px;font-size:13px;color:var(--mut)}
+[hidden]{display:none!important}
+.voice{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.voice .btn svg{width:20px;height:20px;vertical-align:-4px;margin-right:6px}
+.btn.on{background:var(--green);color:#fff}
+.btn.danger{background:var(--red);color:#fff}
+#voiceStatus{font-size:14px;color:var(--mut);flex:1 1 200px}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#888;margin-right:6px;vertical-align:1px}
+.dot.on{background:#3fbf6a}
+@media(max-width:600px){h1{font-size:24px}.modes{margin-left:0;width:100%}.modes button{flex:1 1 0;padding:8px 6px;font-size:14px}
+ .bar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.score{grid-column:1/-1;order:-1}.btn{flex:1 1 auto}}
+@media(prefers-reduced-motion:no-preference){.shake{animation:shake .45s}}
+@keyframes shake{0%{transform:rotate(0)}25%{transform:rotate(-14deg)}50%{transform:rotate(10deg)}75%{transform:rotate(-6deg)}100%{transform:rotate(0)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Tavla</h1>
+    <div class="modes" role="group" aria-label="Oyun türü">
+      <button data-mode="ai" aria-pressed="true">Bilgisayara karşı</button>
+      <button data-mode="local" aria-pressed="false">Aynı cihazda 2 kişi</button>
+      <button data-mode="online" aria-pressed="false">Online masa</button>
+    </div>
+  </header>
+
+  <section class="online" id="lobby" hidden>
+    <div class="row">
+      <label for="nick" style="font-weight:500">Adın</label>
+      <input id="nick" maxlength="16" placeholder="Takma ad" style="flex:1 1 160px">
+    </div>
+    <div class="row">
+      <button class="btn gold" id="create">Masa aç</button>
+      <input id="joinCode" maxlength="6" placeholder="Masa kodu" autocapitalize="characters" style="width:150px;text-transform:uppercase">
+      <button class="btn" id="join">Katıl</button>
+    </div>
+    <div>
+      <div style="font-weight:500;margin-bottom:6px">Rakip bekleyen masalar</div>
+      <div class="tables" id="tables"><p class="note">Yükleniyor…</p></div>
+    </div>
+    <p class="note" id="onlineNote"></p>
+  </section>
+
+
+  <div class="boardbox">
+    <svg id="board" viewBox="0 0 1000 760" role="img" aria-label="Tavla tahtası"></svg>
+    <div class="over" id="over" hidden><div class="card"><h2 id="overTitle"></h2><p id="overText" style="margin:0 0 14px"></p><button class="btn gold" id="overBtn"></button></div></div>
+  </div>
+
+  <div class="bar">
+    <div class="player" id="pB"><span class="chip b"></span><div><div class="pname" id="nB">Siyah</div><div class="pmeta" id="mB"></div></div></div>
+    <div class="score" id="score">0 – 0<small>5 sayıda biter</small></div>
+    <div class="player" id="pW"><span class="chip w"></span><div><div class="pname" id="nW">Beyaz</div><div class="pmeta" id="mW"></div></div></div>
+  </div>
+
+  <div class="actions">
+    <button class="btn gold" id="rollBtn">Zar at</button>
+    <button class="btn ghost" id="undoBtn">Geri al</button>
+    <button class="btn" id="doneBtn">Hamleyi bitir</button>
+    <div id="status" aria-live="polite"></div>
+  </div>
+
+  <section class="online" id="tableBox" hidden>
+    <div class="row" style="justify-content:space-between">
+      <div><div class="note">Masa kodu</div><div class="code" id="tableCode">—</div></div>
+      <div class="row"><button class="btn gold" id="share">Arkadaşını davet et</button><a class="btn ghost" id="wa" target="_blank" rel="noopener">WhatsApp</a><button class="btn ghost" id="leave">Masadan çık</button></div>
+    </div>
+    <p class="note" id="tableNote"></p>
+    <div class="voice">
+      <button class="btn" id="micBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Sesli sohbeti aç</span></button>
+      <button class="btn ghost" id="muteBtn" hidden>Sessize al</button>
+      <span id="voiceStatus" aria-live="polite"></span>
+      <audio id="remoteAudio" autoplay playsinline></audio>
+    </div>
+  </section>
+  <section class="online chat" id="chatBox" hidden>
+    <div class="msgs" id="msgs"></div>
+    <form class="row" id="chatForm"><input id="chatIn" maxlength="140" placeholder="Mesaj yaz" style="flex:1 1 200px"><button class="btn">Gönder</button></form>
+  </section>
+
+  <footer><p style="margin:0 0 6px">Ana ekrana ekleyerek uygulama gibi kullanabilirsin (tarayıcı menüsü → Ana ekrana ekle).</p>Kurallar: Büyük zarı atan başlar ve attığı iki zarı oynar. Kırık pul önce girer. Zarların ikisi de oynanabiliyorsa ikisi de oynanır; yalnız biri oynanabiliyorsa büyüğü oynanır. Rakip hiç pul toplamadan biterse mars (2 sayı). Maç 5 sayıda biter.</footer>
+</div>
+
+<script src="config.js"></script>
+<script src="engine.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
