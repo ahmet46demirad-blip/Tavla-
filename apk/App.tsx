@@ -76,6 +76,7 @@ function Game() {
       originWhitelist={['*']}
       javaScriptEnabled
       domStorageEnabled
+      cacheMode="LOAD_NO_CACHE"
       mediaPlaybackRequiresUserAction={false}
       allowsInlineMediaPlayback
       mediaCapturePermissionGrantType="grant"

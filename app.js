@@ -1,6 +1,6 @@
 // Tavla: arayüz, bilgisayar rakip, online masa ve sesli sohbet
-import { createNet } from './net.js';
-import { createVoice } from './voice.js';
+import { createNet } from './net.js?v=3';
+import { createVoice } from './voice.js?v=3';
 const T = window.T;
 const PARAMS = new URLSearchParams(location.search);
 const FAKE = PARAMS.has('test');
@@ -27,8 +27,9 @@ let online = { net: null, me: null, code: null, side: null, v: 0, unsubs: [], lo
 const F = 22, TOP = 22, BOT = 738, MID = 380;
 const LX = 40, RX = 530, PW = 66, BARX = 436, BARW = 94, OFFX = 940, OFFW = 50;
 const R = 30;
-const PORTRAIT = matchMedia('(max-aspect-ratio: 1/1)');
-PORTRAIT.addEventListener('change', () => render());
+const PORTRAIT = { get matches() { return window.innerHeight > window.innerWidth; } };
+let wasPortrait = PORTRAIT.matches;
+addEventListener('resize', () => { if (PORTRAIT.matches !== wasPortrait) { wasPortrait = PORTRAIT.matches; render(); } });
 let flip = false; // siyah oynayan için tahtayı ters çevir
 
 function geom(p) {
