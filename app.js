@@ -27,6 +27,8 @@ let online = { net: null, me: null, code: null, side: null, v: 0, unsubs: [], lo
 const F = 22, TOP = 22, BOT = 738, MID = 380;
 const LX = 40, RX = 530, PW = 66, BARX = 436, BARW = 94, OFFX = 940, OFFW = 50;
 const R = 30;
+const PORTRAIT = matchMedia('(max-aspect-ratio: 1/1)');
+PORTRAIT.addEventListener('change', () => render());
 let flip = false; // siyah oynayan için tahtayı ters çevir
 
 function geom(p) {
@@ -171,6 +173,13 @@ function render() {
       if (dbl) h += `<text x="${cx}" y="${MID + 66}" text-anchor="middle" font-size="18" fill="#f1e6d4">Çift: ${g.left.length} hamle kaldı</text>`;
     }
   }
+  if (PORTRAIT.matches) {
+    // dikey ekranda tahtayı 90° çevir: pullar ~%35 daha büyük görünür
+    h = h.replace(/<text x="([\d.]+)" y="([\d.]+)"([^>]*?)font-size="(\d+)"/g, (m, x, y, rest, fs) =>
+      `<text x="${x}" y="${y}" transform="rotate(-90 ${x} ${(+y - fs * 0.35).toFixed(1)})"${rest}font-size="${fs}"`);
+    svg.setAttribute('viewBox', '0 0 760 1000');
+    h = `<g transform="translate(760 0) rotate(90)">${h}</g>`;
+  } else svg.setAttribute('viewBox', '0 0 1000 760');
   svg.innerHTML = h;
   shakeNext = false;
   renderPanel(legal);
