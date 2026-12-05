@@ -1,6 +1,6 @@
 // Tavla: arayüz, bilgisayar rakip, online masa ve sesli sohbet
-import { createNet } from './net.js?v=3';
-import { createVoice } from './voice.js?v=3';
+import { createNet } from './net.js?v=4';
+import { createVoice } from './voice.js?v=4';
 const T = window.T;
 const PARAMS = new URLSearchParams(location.search);
 const FAKE = PARAMS.has('test');
@@ -24,9 +24,21 @@ let names = { w: 'Sen', b: 'Bilgisayar' };
 let online = { net: null, me: null, code: null, side: null, v: 0, unsubs: [], lobbyUnsub: null, writing: false, pending: null, data: null, voice: null, oppOnline: false };
 
 // ---------- tahta geometrisi (viewBox 1000 x 760) ----------
-const F = 22, TOP = 22, BOT = 738, MID = 380;
-const LX = 40, RX = 530, PW = 66, BARX = 436, BARW = 94, OFFX = 940, OFFW = 50;
-const R = 30;
+let W = 1000, H = 760, TOP = 22, BOT = 738, MID = 380, TIP = 300, MAXSHOW = 5;
+let LX = 40, RX = 530, PW = 66, BARX = 436, BARW = 94, OFFX = 940, OFFW = 50;
+let R = 30;
+function setGeom(tall) {
+  if (tall) {
+    // dikey ekran: tahta aşağı doğru uzar, kenarlar incelir, pullar büyür
+    W = 1000; H = 1340; TOP = 22; BOT = H - 22; MID = H / 2;
+    LX = 14; PW = 74; BARX = LX + 6 * PW + 4; BARW = 52; RX = BARX + BARW + 4; OFFX = RX + 6 * PW + 6; OFFW = W - OFFX - 6;
+    R = 35; TIP = MID - TOP - 40; MAXSHOW = 8;
+  } else {
+    W = 1000; H = 760; TOP = 22; BOT = 738; MID = 380;
+    LX = 40; RX = 530; PW = 66; BARX = 436; BARW = 94; OFFX = 940; OFFW = 50;
+    R = 30; TIP = 300; MAXSHOW = 5;
+  }
+}
 const PORTRAIT = { get matches() { return window.innerHeight > window.innerWidth; } };
 let wasPortrait = PORTRAIT.matches;
 addEventListener('resize', () => { if (PORTRAIT.matches !== wasPortrait) { wasPortrait = PORTRAIT.matches; render(); } });
@@ -61,6 +73,8 @@ function pipsDie(x, y, s, v, used, shake) {
 let shakeNext = false;
 
 function render() {
+  setGeom(PORTRAIT.matches);
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const legal = g && g.phase === 'move' && canAct() ? T.nextSteps(g) : [];
   const fromSet = new Set(legal.map((m) => String(m.from)));
   const toSet = sel != null ? new Set(legal.filter((m) => String(m.from) === String(sel)).map((m) => String(m.to))) : new Set();
@@ -73,8 +87,8 @@ function render() {
     <pattern id="inlay" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M12 2 L22 12 L12 22 L2 12Z" fill="none" stroke="#e8dcc0" stroke-opacity=".35" stroke-width="1.5"/></pattern>
   </defs>`;
   // çerçeve ve sedef kakma
-  h += `<rect x="0" y="0" width="1000" height="760" fill="url(#wood)"/>`;
-  h += `<rect x="4" y="4" width="992" height="752" fill="url(#inlay)"/>`;
+  h += `<rect x="0" y="0" width="${W}" height="${H}" fill="url(#wood)"/>`;
+  h += `<rect x="4" y="4" width="${W - 8}" height="${H - 8}" fill="url(#inlay)"/>`;
   h += `<rect x="${LX - 8}" y="${TOP - 4}" width="${6 * PW + 16}" height="${BOT - TOP + 8}" rx="6" fill="#4a2a14"/>`;
   h += `<rect x="${RX - 8}" y="${TOP - 4}" width="${6 * PW + 16}" height="${BOT - TOP + 8}" rx="6" fill="#4a2a14"/>`;
   h += `<rect x="${LX}" y="${TOP}" width="${6 * PW}" height="${BOT - TOP}" fill="#3f2412"/><rect x="${RX}" y="${TOP}" width="${6 * PW}" height="${BOT - TOP}" fill="#3f2412"/>`;
@@ -83,7 +97,7 @@ function render() {
   // haneler
   for (let p = 1; p <= 24; p++) {
     const { x, top } = geom(p);
-    const tipY = top ? TOP + 300 : BOT - 300;
+    const tipY = top ? TOP + TIP : BOT - TIP;
     const baseY = top ? TOP : BOT;
     const dark = p % 2 === 0;
     const col = dark ? '#8e2a1f' : '#efe2c4';
@@ -94,15 +108,15 @@ function render() {
     const v = g ? g.pts[p - 1] : 0;
     const n = Math.abs(v);
     const side = v > 0 ? 'w' : 'b';
-    const shown = Math.min(n, 5);
+    const shown = Math.min(n, MAXSHOW);
     for (let k = 0; k < shown; k++) {
       const cy = top ? TOP + R + 2 + k * (2 * R) : BOT - R - 2 - k * (2 * R);
       const isSel = String(sel) === String(p) && k === shown - 1;
       h += checker(x, cy, side, isSel ? 'filter="drop-shadow(0 0 10px #e0b04a)"' : '');
       if (isSel) h += `<circle cx="${x}" cy="${cy}" r="${R + 4}" fill="none" stroke="#e0b04a" stroke-width="5"/>`;
     }
-    if (n > 5) {
-      const cy = top ? TOP + R + 2 + 4 * (2 * R) : BOT - R - 2 - 4 * (2 * R);
+    if (n > MAXSHOW) {
+      const cy = top ? TOP + R + 2 + (MAXSHOW - 1) * (2 * R) : BOT - R - 2 - (MAXSHOW - 1) * (2 * R);
       h += `<text x="${x}" y="${cy + 9}" text-anchor="middle" font-size="26" font-weight="700" fill="${side === 'w' ? '#5a3418' : '#f1e6d4'}">${n}</text>`;
     }
     if (fromSet.has(String(p)) && sel == null) {
@@ -110,7 +124,7 @@ function render() {
       h += `<circle cx="${x}" cy="${cy}" r="${R + 3}" fill="none" stroke="#e0b04a" stroke-opacity=".75" stroke-width="3" stroke-dasharray="6 5"/>`;
     }
     if (glow) {
-      const cy = top ? TOP + R + 2 + Math.min(n, 4) * (2 * R) : BOT - R - 2 - Math.min(n, 4) * (2 * R);
+      const cy = top ? TOP + R + 2 + Math.min(n, MAXSHOW - 1) * (2 * R) : BOT - R - 2 - Math.min(n, MAXSHOW - 1) * (2 * R);
       h += `<circle cx="${x}" cy="${cy}" r="14" fill="#e0b04a" fill-opacity=".9"/>`;
     }
     h += `</g>`;
@@ -118,7 +132,7 @@ function render() {
   // hane numaraları (küçük)
   for (let p = 1; p <= 24; p++) {
     const { x, top } = geom(p);
-    h += `<text x="${x}" y="${top ? 16 : 756}" text-anchor="middle" font-size="13" fill="#e8d6b0" fill-opacity=".7">${p}</text>`;
+    h += `<text x="${x}" y="${top ? 16 : H - 4}" text-anchor="middle" font-size="13" fill="#e8d6b0" fill-opacity=".7">${p}</text>`;
   }
 
   // orta bar (kırık pullar)
@@ -128,16 +142,16 @@ function render() {
       const n = g.bar[side];
       const mine = (side === 'w') !== flip; // izleyenin tarafı alt yarıda
       for (let k = 0; k < Math.min(n, 4); k++) {
-        const cy = mine ? MID + 50 + k * 56 : MID - 50 - k * 56;
+        const cy = mine ? MID + R + 20 + k * (2 * R - 4) : MID - R - 20 - k * (2 * R - 4);
         const isSel = sel === 'bar' && side === g.turn && k === 0;
         h += checker(BARX + BARW / 2, cy, side, isSel ? 'filter="drop-shadow(0 0 10px #e0b04a)"' : '');
         if (isSel) h += `<circle cx="${BARX + BARW / 2}" cy="${cy}" r="${R + 4}" fill="none" stroke="#e0b04a" stroke-width="5"/>`;
       }
-      if (n > 4) h += `<text x="${BARX + BARW / 2}" y="${mine ? MID + 270 : MID - 250}" text-anchor="middle" font-size="24" font-weight="700" fill="#f1e6d4">${n}</text>`;
+      if (n > 4) h += `<text x="${BARX + BARW / 2}" y="${mine ? MID + R + 20 + 4 * (2 * R - 4) : MID - R - 20 - 4 * (2 * R - 4) + 20}" text-anchor="middle" font-size="24" font-weight="700" fill="#f1e6d4">${n}</text>`;
     }
     if (fromSet.has('bar') && sel == null) {
       const mine = (g.turn === 'w') !== flip;
-      h += `<circle cx="${BARX + BARW / 2}" cy="${mine ? MID + 50 : MID - 50}" r="${R + 3}" fill="none" stroke="#e0b04a" stroke-width="3" stroke-dasharray="6 5"/>`;
+      h += `<circle cx="${BARX + BARW / 2}" cy="${mine ? MID + R + 20 : MID - R - 20}" r="${R + 3}" fill="none" stroke="#e0b04a" stroke-width="3" stroke-dasharray="6 5"/>`;
     }
   }
   h += `</g>`;
@@ -160,8 +174,8 @@ function render() {
   // zarlar
   if (g) {
     if (g.phase === 'opening') {
-      if (g.opening.w) h += pipsDie(RX + 3 * PW + ((flip ? -1 : 1) * 0), flip ? MID - 0 : MID, 70, g.opening.w, false, false) + `<text x="${RX + 3 * PW}" y="${MID + 62}" text-anchor="middle" font-size="18" fill="#f1e6d4">Beyaz</text>`;
-      if (g.opening.b) h += pipsDie(LX + 3 * PW, MID, 70, g.opening.b, false, false) + `<text x="${LX + 3 * PW}" y="${MID + 62}" text-anchor="middle" font-size="18" fill="#f1e6d4">Siyah</text>`;
+      if (g.opening.w) h += pipsDie(RX + 3 * PW + ((flip ? -1 : 1) * 0), MID, H > 1000 ? 100 : 70, g.opening.w, false, false) + `<text x="${RX + 3 * PW}" y="${MID + (H > 1000 ? 80 : 62)}" text-anchor="middle" font-size="18" fill="#f1e6d4">Beyaz</text>`;
+      if (g.opening.b) h += pipsDie(LX + 3 * PW, MID, H > 1000 ? 100 : 70, g.opening.b, false, false) + `<text x="${LX + 3 * PW}" y="${MID + (H > 1000 ? 80 : 62)}" text-anchor="middle" font-size="18" fill="#f1e6d4">Siyah</text>`;
     } else if (g.dice.length) {
       const cx = ((g.turn === 'w') !== flip) ? RX + 3 * PW : LX + 3 * PW;
       const dbl = g.dice[0] === g.dice[1];
@@ -169,18 +183,11 @@ function render() {
       vals.forEach((v, i) => {
         const usedCount = dbl ? (4 - g.left.length) : 0;
         const used = dbl ? usedCount >= (i + 1) * 2 : !g.left.includes(v) || (g.dice[0] === g.dice[1]);
-        h += pipsDie(cx - 45 + i * 90, MID, 72, v, dbl ? usedCount > i * 2 + 1 : used, shakeNext);
+        h += pipsDie(cx - (H > 1000 ? 62 : 45) + i * (H > 1000 ? 124 : 90), MID, H > 1000 ? 104 : 72, v, dbl ? usedCount > i * 2 + 1 : used, shakeNext);
       });
-      if (dbl) h += `<text x="${cx}" y="${MID + 66}" text-anchor="middle" font-size="18" fill="#f1e6d4">Çift: ${g.left.length} hamle kaldı</text>`;
+      if (dbl) h += `<text x="${cx}" y="${MID + (H > 1000 ? 84 : 66)}" text-anchor="middle" font-size="18" fill="#f1e6d4">Çift: ${g.left.length} hamle kaldı</text>`;
     }
   }
-  if (PORTRAIT.matches) {
-    // dikey ekranda tahtayı 90° çevir: pullar ~%35 daha büyük görünür
-    h = h.replace(/<text x="([\d.]+)" y="([\d.]+)"([^>]*?)font-size="(\d+)"/g, (m, x, y, rest, fs) =>
-      `<text x="${x}" y="${y}" transform="rotate(-90 ${x} ${(+y - fs * 0.35).toFixed(1)})"${rest}font-size="${fs}"`);
-    svg.setAttribute('viewBox', '0 0 760 1000');
-    h = `<g transform="translate(760 0) rotate(90)">${h}</g>`;
-  } else svg.setAttribute('viewBox', '0 0 1000 760');
   svg.innerHTML = h;
   shakeNext = false;
   renderPanel(legal);
