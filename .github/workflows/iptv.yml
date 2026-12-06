@@ -1,0 +1,45 @@
+name: IPTV APK
+
+on:
+  push:
+    branches: [main]
+    paths: ['iptv/**', '.github/workflows/iptv.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: iptv
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: iptv/package-lock.json
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo prebuild --platform android --no-install
+      - name: Derle
+        working-directory: iptv/android
+        run: ./gradlew --no-daemon assembleRelease
+      - name: Releases sayfasına koy
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk IPTV.apk
+          gh release delete iptv --yes --cleanup-tag 2>/dev/null || true
+          gh release create iptv IPTV.apk \
+            --title "IPTV Oynatıcı ($(date -u +'%d.%m.%Y %H:%M') UTC)" \
+            --notes "Telefona kurmak için IPTV.apk dosyasını indirip açın." \
+            --target "$GITHUB_SHA" --latest=false
