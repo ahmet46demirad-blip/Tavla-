@@ -1,22 +1,41 @@
 {
   "expo": {
-    "name": "IPTV Oynatıcı",
+    "name": "IPTV Oynat\u0131c\u0131",
     "slug": "iptv-oynatici",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0f1115",
     "android": {
       "package": "com.ahmet46demirad.iptv",
-      "versionCode": 1,
-      "adaptiveIcon": { "foregroundImage": "./assets/adaptive-icon.png", "backgroundColor": "#0f1115" },
-      "permissions": ["INTERNET", "WAKE_LOCK"]
+      "versionCode": 2,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#0f1115"
+      },
+      "permissions": [
+        "INTERNET",
+        "WAKE_LOCK"
+      ]
     },
     "plugins": [
-      ["expo-video", { "supportsBackgroundPlayback": false, "supportsPictureInPicture": true }],
+      [
+        "expo-video",
+        {
+          "supportsBackgroundPlayback": false,
+          "supportsPictureInPicture": true
+        }
+      ],
       "expo-screen-orientation",
-      ["expo-build-properties", { "android": { "usesCleartextTraffic": true } }]
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
     ]
   }
 }

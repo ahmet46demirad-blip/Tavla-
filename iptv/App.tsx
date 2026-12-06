@@ -76,14 +76,31 @@ function xtreamUrl(server: string, user: string, pass: string) {
   return `${s}/get.php?username=${encodeURIComponent(user.trim())}&password=${encodeURIComponent(pass.trim())}&type=m3u_plus&output=ts`;
 }
 
-async function download(url: string): Promise<string> {
+const UAS = [UA, 'VLC/3.0.20 LibVLC/3.0.20', 'IPTVSmartersPro', 'okhttp/4.12.0'];
+async function tryOnce(url: string, ua: string): Promise<string> {
   const ctl = new AbortController();
-  const t = setTimeout(() => ctl.abort(), 60000);
+  const t = setTimeout(() => ctl.abort(), 45000);
   try {
-    const r = await fetch(url, { headers: { 'User-Agent': UA }, signal: ctl.signal });
-    if (!r.ok) throw new Error('Sunucu yanıtı: ' + r.status);
-    return await r.text();
+    const r = await fetch(url, { headers: { 'User-Agent': ua, Accept: '*/*' }, signal: ctl.signal });
+    if (!r.ok) throw new Error('Sunucu yanıtı: ' + r.status + (r.status === 401 || r.status === 403 ? ' (kullanıcı adı/şifre ya da üyelik geçersiz olabilir)' : ''));
+    const txt = await r.text();
+    if (!/#EXTINF/i.test(txt)) throw new Error(txt.trim() ? 'Sunucu kanal listesi yerine başka bir yanıt verdi: ' + txt.trim().slice(0, 80) : 'Sunucu boş liste döndürdü (üyelik bitmiş olabilir).');
+    return txt;
+  } catch (e: any) {
+    if (e?.name === 'AbortError') throw new Error('Sunucu 45 saniyede yanıt vermedi.');
+    throw e;
   } finally { clearTimeout(t); }
+}
+// Bazı sunucular https'te ya da tarayıcı kimliğiyle açılmıyor: farklı yolları sırayla dene
+async function download(url: string): Promise<string> {
+  const urls = [url];
+  if (/^https:/i.test(url)) urls.push(url.replace(/^https:/i, 'http:'));
+  else if (/^http:/i.test(url)) urls.push(url.replace(/^http:/i, 'https:'));
+  let first: any = null;
+  for (const u of urls) for (const ua of UAS) {
+    try { return await tryOnce(u, ua); } catch (e: any) { if (!first) first = e; if (/kullanıcı adı|boş liste/.test(String(e?.message))) throw e; }
+  }
+  throw new Error(String(first?.message || first) + '\n\n(https/http ve farklı oynatıcı kimlikleriyle denendi.)');
 }
 
 // ---------- uygulama ----------
@@ -144,7 +161,7 @@ function Main() {
       setChannels(ch);
       await writeText(`pl_${p.id}.m3u`, txt);
     } catch (e: any) {
-      setErr(e?.name === 'AbortError' ? 'Liste 60 saniyede inmedi. İnternetini ya da linki kontrol et.' : String(e?.message || e));
+      setErr(String(e?.message || e));
     } finally { setLoading(false); }
   }, []);
 
@@ -326,6 +343,14 @@ function Player({ ch, list, isFav, onFav, onPick, onClose }: {
   }, [ch]);
   const player = useVideoPlayer(src, (p) => { p.play(); });
   const { status, error } = useEvent(player, 'statusChange', { status: player.status });
+  // açılmazsa bir kez http/https değiştirip dene
+  const altTried = useRef(false);
+  useEffect(() => {
+    if (status !== 'error' || altTried.current || !/^https?:/i.test(ch.url)) return;
+    altTried.current = true;
+    const alt = /^https:/i.test(ch.url) ? ch.url.replace(/^https:/i, 'http:') : ch.url.replace(/^http:/i, 'https:');
+    player.replace({ ...src, uri: alt }); player.play();
+  }, [status]); // eslint-disable-line
 
   useEffect(() => {
     ScreenOrientation.unlockAsync().catch(() => {});
@@ -344,7 +369,7 @@ function Player({ ch, list, isFav, onFav, onPick, onClose }: {
           nativeControls contentFit="contain" fullscreenOptions={{ enable: true }}
         />
         {status === 'loading' && <View style={[StyleSheet.absoluteFill, st.center]} pointerEvents="none"><ActivityIndicator color="#fff" size="large" /></View>}
-        {status === 'error' && (
+        {status === 'error' && altTried.current && (
           <View style={[StyleSheet.absoluteFill, st.center, { backgroundColor: '#000c', padding: 20 }]}>
             <Text style={[st.h2, { textAlign: 'center' }]}>Bu kanal açılamadı</Text>
             <Text style={[st.dimSm, { textAlign: 'center', marginTop: 6 }]} numberOfLines={3}>{error?.message || 'Yayın şu an kapalı olabilir.'}</Text>
