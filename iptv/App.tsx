@@ -15,6 +15,7 @@ import * as ScreenOrientation from 'expo-screen-orientation';
 type Channel = { id: string; name: string; url: string; logo?: string; group: string; ua?: string; ref?: string };
 type Playlist = { id: string; name: string; kind: 'm3u' | 'xtream'; url: string; server?: string; user?: string; pass?: string };
 
+const FREE_TR = 'https://iptv-org.github.io/iptv/languages/tur.m3u';
 const ALL = 'Tümü';
 const FAV = '★ Favoriler';
 const RECENT = '⏱ Son izlenen';
@@ -287,6 +288,7 @@ function Main() {
         <View style={[st.fill, st.center, { padding: 24 }]}>
           <Text style={[st.h2, { textAlign: 'center' }]}>Liste açılamadı</Text>
           <Text style={[st.dim, { textAlign: 'center', marginVertical: 10 }]}>{err}</Text>
+          {!!active && <Text selectable style={[st.dimSm, { textAlign: 'center', marginBottom: 12 }]} numberOfLines={3}>Denenen adres: {active.kind === 'xtream' ? active.server : active.url}</Text>}
           <Btn label="Tekrar dene" onPress={() => active && load(active, true)} />
         </View>
       ) : (
@@ -419,8 +421,8 @@ function AddList({ onSave, onCancel }: { onSave: (p: Playlist) => void; onCancel
   const save = () => {
     const id = Date.now().toString(36);
     if (kind === 'm3u') {
-      let u = url.trim();
-      if (!/^https?:\/\//i.test(u)) return Alert.alert('Link hatalı', 'M3U linki http:// ya da https:// ile başlamalı.');
+      let u = url.replace(/[\s\u200b-\u200f\u00a0]+/g, '').replace(/^(https?:\/\/)?/i, (m) => m.toLowerCase() || 'http://');
+      if (!/^https?:\/\/[^/]+\.[^/]+/i.test(u)) return Alert.alert('Link hatalı', 'Geçerli bir M3U linki gir.');
       onSave({ id, kind, url: u, name: name.trim() || 'Listem' });
     } else {
       if (!server.trim() || !user.trim() || !pass.trim()) return Alert.alert('Eksik bilgi', 'Sunucu, kullanıcı adı ve şifreyi gir.');
@@ -451,6 +453,9 @@ function AddList({ onSave, onCancel }: { onSave: (p: Playlist) => void; onCancel
           </>
         )}
         <Btn label="Kaydet ve aç" onPress={save} />
+        <View style={{ height: 1, backgroundColor: C.line, marginVertical: 8 }} />
+        <Text style={st.dim}>Listen yoksa: kanalların herkese açık yayınlarından oluşan ücretsiz Türkçe liste (iptv-org).</Text>
+        <Btn label="Ücretsiz Türkçe kanalları ekle" ghost onPress={() => onSave({ id: Date.now().toString(36), kind: 'm3u', url: FREE_TR, name: 'Ücretsiz Türkçe' })} />
       </ScrollView>
     </SafeAreaView>
   );

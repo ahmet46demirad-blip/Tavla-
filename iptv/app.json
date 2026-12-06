@@ -2,14 +2,14 @@
   "expo": {
     "name": "IPTV Oynat\u0131c\u0131",
     "slug": "iptv-oynatici",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0f1115",
     "android": {
       "package": "com.ahmet46demirad.iptv",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#0f1115"
