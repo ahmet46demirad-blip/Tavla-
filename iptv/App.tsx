@@ -230,7 +230,7 @@ function Main() {
     const list = shown.length ? shown : channels;
     return (
       <Player
-        ch={playing} list={list} isFav={favSet.has(playing.url)}
+        key={playing.url} ch={playing} list={list} isFav={favSet.has(playing.url)}
         onFav={() => toggleFav(playing)} onPick={play} onClose={() => setPlaying(null)}
       />
     );
